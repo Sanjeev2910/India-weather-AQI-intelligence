@@ -34,7 +34,7 @@ POPULAR_CITIES = [
 ]
 DEFAULT_CITY = POPULAR_CITIES[0]
 START, END = "2022-01-01", "2026-11-30"
-DATA_DIR = "data"
+DATA_DIR = "/tmp/weather_data" if os.environ.get("VERCEL") else "data"
 LEGACY_CSV = "weather.csv"
 
 CACHE = {}
@@ -459,7 +459,10 @@ def clean_df(df):
 
 
 def load_city_data(lat, lon):
-    os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+    except OSError:
+        pass
     path = csv_path_for(lat, lon)
     is_default = city_key(lat, lon) == city_key(DEFAULT_CITY["lat"], DEFAULT_CITY["lon"])
 
@@ -470,7 +473,10 @@ def load_city_data(lat, lon):
 
     try:
         df = fetch_data(lat, lon)
-        df.to_csv(path, index=False)
+        try:
+            df.to_csv(path, index=False)
+        except OSError:
+            pass
         return clean_df(df), "open-meteo"
     except Exception as e:
         print(f"API unavailable for ({lat}, {lon}), using synthetic data:", e)
@@ -1003,8 +1009,18 @@ def api_reverse():
 @app.get("/api/locate")
 def api_locate():
     try:
+        import ipaddress
         import requests
-        r = requests.get("https://ipwho.is/", timeout=5)
+        forwarded = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        candidate_ip = forwarded or (request.remote_addr or "").strip()
+        ip_suffix = ""
+        try:
+            parsed = ipaddress.ip_address(candidate_ip)
+            if not (parsed.is_private or parsed.is_loopback or parsed.is_reserved):
+                ip_suffix = f"{candidate_ip}"
+        except ValueError:
+            pass
+        r = requests.get(f"https://ipwho.is/{ip_suffix}", timeout=5)
         r.raise_for_status()
         j = r.json()
         if j.get("success") and j.get("latitude") is not None and j.get("longitude") is not None:
