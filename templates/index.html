@@ -1,0 +1,2923 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ default_city.name }} — Weather Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('weather_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --ink: #181829;
+      --ink-2: #5b6074;
+      --ink-3: #8c92a6;
+      --surface: #ffffff;
+      --surface-soft: #f6f7fb;
+      --border: rgba(24, 24, 41, 0.06);
+      --border-strong: rgba(24, 24, 41, 0.11);
+      --violet: #7c5cff;
+      --violet-soft: #efeaff;
+      --green: #22c55e;
+      --green-soft: #e9fbf0;
+      --green-ink: #15803d;
+      --lime: #84cc16;
+      --cyan: #22b8e8;
+      --cyan-soft: #e6f8fe;
+      --coral: #fb6f3c;
+      --coral-soft: #fff0e8;
+      --coral-ink: #c2410c;
+      --rose-soft: #feecec;
+      --rose-ink: #b91c1c;
+      --radius-shell: 28px;
+      --radius-card: 22px;
+      --radius-tile: 16px;
+      --shadow-shell: 0 24px 64px rgba(55, 65, 130, 0.14);
+      --shadow-card: 0 6px 24px rgba(31, 41, 90, 0.045);
+      --shadow-row: 0 3px 12px rgba(31, 41, 90, 0.04);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-display: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --bg-frame: rgba(248, 249, 253, 0.88);
+      --frame-border: rgba(255, 255, 255, 0.85);
+      --track: #e5e7f2;
+      --banner-bg: linear-gradient(90deg, #fff1e6, #fdeee7);
+      --banner-border: rgba(251, 111, 60, 0.14);
+      --donut-tile-bg: #ffffff;
+      --pill-icon-bg: #fff4e8;
+      --tab-hover: #eceef7;
+      --chart-track: #f3f4fa;
+      --chart-grid: rgba(24, 24, 41, 0.05);
+      --chart-tick: #8c92a6;
+      --chart-tick-x: #5b6074;
+      --chart-cutout-border: #ffffff;
+      --tooltip-bg: #181829;
+      --tooltip-ink: #ffffff;
+    }
+
+    :root[data-theme="dark"] {
+      --ink: #f1f3fb;
+      --ink-2: #a8b0c9;
+      --ink-3: #7d85a3;
+      --surface: #161a2b;
+      --surface-soft: #1d2238;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --violet: #9075ff;
+      --violet-soft: rgba(144, 117, 255, 0.18);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --green-ink: #6ee7b7;
+      --coral: #fb7f4e;
+      --coral-soft: rgba(251, 127, 78, 0.16);
+      --coral-ink: #fdba8c;
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --rose-soft: rgba(248, 113, 113, 0.16);
+      --rose-ink: #fca5a5;
+      --shadow-shell: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.28);
+      --shadow-row: 0 3px 12px rgba(0, 0, 0, 0.22);
+      --bg-frame: rgba(16, 19, 32, 0.88);
+      --frame-border: rgba(255, 255, 255, 0.08);
+      --track: #262c47;
+      --banner-bg: linear-gradient(90deg, rgba(251, 127, 78, 0.16), rgba(251, 146, 60, 0.09));
+      --banner-border: rgba(251, 127, 78, 0.25);
+      --donut-tile-bg: #1d2238;
+      --pill-icon-bg: rgba(251, 127, 78, 0.18);
+      --tab-hover: #252b45;
+      --chart-track: #232842;
+      --chart-grid: rgba(255, 255, 255, 0.06);
+      --chart-tick: #7d85a3;
+      --chart-tick-x: #a8b0c9;
+      --chart-cutout-border: #161a2b;
+      --tooltip-bg: #0f1220;
+      --tooltip-ink: #f1f3fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, #a5b4fc 0%, transparent 42%),
+        radial-gradient(circle at 92% 8%, #c4b5fd 0%, transparent 38%),
+        radial-gradient(circle at 85% 92%, #93c5fd 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, #bae6fd 0%, transparent 40%),
+        #dfe7fb;
+      padding: 20px;
+      transition: background-color 240ms var(--ease), color 200ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 8% 12%, rgba(99, 102, 241, 0.28) 0%, transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(139, 92, 246, 0.24) 0%, transparent 38%),
+        radial-gradient(circle at 85% 92%, rgba(14, 165, 233, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(79, 70, 229, 0.20) 0%, transparent 40%),
+        #0b0e1a;
+    }
+
+    .frame {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--bg-frame);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid var(--frame-border);
+      border-radius: var(--radius-shell);
+      box-shadow: var(--shadow-shell);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: opacity 220ms var(--ease), background-color 240ms var(--ease), border-color 240ms var(--ease);
+    }
+
+    .frame[data-loading="true"] .card { opacity: 0.72; }
+
+    /* Shared card style */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+      transition: opacity 200ms var(--ease);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      line-height: 1.15;
+      transition: color 180ms var(--ease), letter-spacing 220ms var(--ease);
+    }
+
+    .card:hover .card-title {
+      letter-spacing: -0.015em;
+    }
+
+    .card-title.lg { font-size: 25px; }
+
+    .card-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Pills & chips */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .pill-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--pill-icon-bg);
+      color: var(--coral);
+      display: grid;
+      place-items: center;
+      margin-left: -6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .badge.green { background: var(--green-soft); color: var(--green-ink); }
+    .badge.coral { background: var(--coral-soft); color: var(--coral-ink); }
+    .badge.violet { background: var(--violet-soft); color: var(--violet); }
+    .badge.rose { background: var(--rose-soft); color: var(--rose-ink); }
+    .badge.cyan { background: var(--cyan-soft); color: #0284c7; }
+    :root[data-theme="dark"] .badge.cyan { color: #7dd3fc; }
+
+    /* Grid rows matching reference proportions */
+    .row-top {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(0, 2.05fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .row-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* ===== TOP LEFT: WEATHER CYCLE ===== */
+    .cycle-body {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.15fr) minmax(130px, 0.95fr);
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 220px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .donut-tile {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--donut-tile-bg);
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.22);
+      display: grid;
+      place-items: center;
+      color: var(--coral);
+    }
+
+    .cycle-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .cycle-callout {
+      position: relative;
+      padding-left: 14px;
+      border-left: 2px solid rgba(124, 92, 255, 0.2);
+    }
+
+    .cycle-callout.main {
+      border-left-color: var(--violet);
+    }
+
+    .cycle-callout.rain { border-left-color: var(--lime); }
+    .cycle-callout.dry { border-left-color: var(--cyan); }
+
+    .cycle-callout-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .cycle-callout-sub {
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .cycle-hero {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: color 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .cycle-callout.main:hover .cycle-hero {
+      color: var(--violet);
+      transform: translateX(2px);
+    }
+
+    .cycle-hero-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 3px;
+    }
+
+    /* ===== TOP RIGHT: DASHBOARD PANEL ===== */
+    .dash-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-select, .tool-input, .tool-btn {
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+    }
+
+    .tool-select {
+      padding: 0 28px 0 12px;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6074' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      cursor: pointer;
+      max-width: 175px;
+    }
+    :root[data-theme="dark"] .tool-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8b0c9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    }
+    :root[data-theme="dark"] .tool-select option {
+      background: #161a2b;
+      color: #f1f3fb;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-input {
+      width: 168px;
+      padding: 0 12px 0 30px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%238c92a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 10px center;
+    }
+
+    .tool-input:focus {
+      outline: none;
+      border-color: var(--violet);
+      box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.14);
+    }
+
+    .tool-btn {
+      padding: 0 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover { background: var(--surface-soft); }
+    .tool-btn:active { transform: scale(0.97); }
+    .tool-btn.primary {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #fff;
+    }
+    .tool-btn.primary:hover { background: #6b4ce6; }
+    .tool-btn:disabled { opacity: 0.6; cursor: default; }
+
+    .results {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 270px;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 14px 36px rgba(24, 24, 41, 0.12);
+      z-index: 40;
+      max-height: 260px;
+      overflow-y: auto;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+    }
+
+    .results.open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .result-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .result-opt:hover:not(:disabled) { background: var(--violet-soft); color: var(--violet); }
+    .result-opt:disabled { color: var(--ink-3); cursor: default; }
+    .result-opt span.rc { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Middle split inside top-right card */
+    .dash-mid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(210px, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .trend-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .callout-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .float-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-row);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .float-chip small {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-3);
+      line-height: 1.1;
+    }
+
+    .green-chart-wrap {
+      position: relative;
+      height: 158px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    /* Right breakdown bars (echoes country bars) */
+    .regime-panel {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-tile);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .regime-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .regime-head span {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-3);
+    }
+    .status-chip[data-kind="live"] .dot { background: var(--green); }
+    .status-chip[data-kind="cached"] .dot { background: var(--violet); }
+    .status-chip[data-kind="warn"] .dot { background: var(--coral); }
+    .status-chip[data-kind="error"] .dot { background: var(--rose-ink); }
+
+    .regime-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .regime-row {
+      display: grid;
+      grid-template-columns: 1fr 40px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .regime-label {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-weight: 500;
+      grid-column: 1 / 2;
+    }
+
+    .regime-pct {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      grid-column: 2 / 3;
+    }
+
+    .regime-track {
+      grid-column: 1 / 3;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .regime-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8b5cf6, #6366f1);
+      transition: width 360ms var(--ease);
+    }
+
+    /* Bottom 4 KPI mini-tiles inside top-right Dashboard card */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-tile);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .kpi-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(124, 92, 255, 0.32);
+      box-shadow: 0 8px 20px rgba(31, 41, 90, 0.08);
+    }
+
+    :root[data-theme="dark"] .kpi-tile:hover {
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--ink-2);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: color 180ms var(--ease);
+    }
+
+    .kpi-tile:hover .kpi-val { color: var(--violet); }
+
+    .kpi-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+
+    /* ===== BOTTOM LEFT: MONTHLY RAINFALL ===== */
+    .peach-banner {
+      background: var(--banner-bg);
+      border: 1px solid var(--banner-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--coral-ink);
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rain-stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .big-fig {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+      font-variant-numeric: tabular-nums;
+      transition: color 180ms var(--ease);
+    }
+
+    .card:hover .big-fig { color: var(--violet); }
+
+    .big-fig-sub {
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .rain-chart-wrap {
+      position: relative;
+      height: 215px;
+      width: 100%;
+      flex: 1;
+      min-height: 195px;
+    }
+
+    /* ===== BOTTOM MIDDLE: FORECAST & TRENDS ===== */
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink-2);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+
+    .tab-btn:hover { background: var(--tab-hover); }
+
+    .tab-btn.active {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(124, 92, 255, 0.28);
+    }
+
+    .trend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .trend-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-row);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .trend-row:hover {
+      background: var(--surface-soft);
+      transform: translateX(3px);
+      border-color: var(--border-strong);
+    }
+
+    .tr-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tr-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      display: grid;
+      place-items: center;
+      color: var(--violet);
+      flex-shrink: 0;
+    }
+
+    .tr-icon.sun { background: #fff7e6; color: #d97706; }
+    .tr-icon.rain { background: #e6f6fe; color: #0284c7; }
+    .tr-icon.cloud { background: #f1f2f9; color: #64748b; }
+    .tr-icon.storm { background: #feecec; color: #b91c1c; }
+    :root[data-theme="dark"] .tr-icon.sun { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    :root[data-theme="dark"] .tr-icon.rain { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    :root[data-theme="dark"] .tr-icon.cloud { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    :root[data-theme="dark"] .tr-icon.storm { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
+
+    .tr-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .tr-desc {
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tr-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tr-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ===== BOTTOM RIGHT: LIVE & MODEL ===== */
+    .seg-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      gap: 3px;
+      background: transparent;
+    }
+
+    .seg {
+      height: 100%;
+      border-radius: 999px;
+      transition: flex-grow 320ms var(--ease);
+    }
+
+    .mini-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .trio-card {
+      border-radius: 16px;
+      padding: 12px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 92px;
+      box-shadow: 0 8px 20px rgba(31, 41, 90, 0.12);
+      transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .trio-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(31, 41, 90, 0.22);
+    }
+
+    .trio-card.cyan { background: linear-gradient(135deg, #27ccf2, #0ea5e9); }
+    .trio-card.violet { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+    .trio-card.coral { background: linear-gradient(135deg, #ff8547, #f9572b); }
+
+    .trio-label {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+
+    .trio-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trio-meta {
+      font-size: 10px;
+      opacity: 0.88;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dual-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .avg-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      text-align: center;
+    }
+
+    .avg-pill small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .avg-pill strong {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .val-chart-wrap {
+      position: relative;
+      height: 118px;
+      width: 100%;
+    }
+
+    /* Footer */
+    .shell-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 8px;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .shell-foot a { color: var(--violet); text-decoration: none; font-weight: 500; }
+
+    /* ===== RISK & ANOMALY INTELLIGENCE STRIP ===== */
+    .risk-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .risk-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .risk-badge.normal { background: var(--green-soft); color: var(--green-ink); }
+    .risk-badge.watch { background: var(--coral-soft); color: var(--coral-ink); }
+    .risk-badge.alert { background: var(--rose-soft); color: var(--rose-ink); }
+
+    .risk-anomaly {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .risk-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .risk-alerts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .alert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+
+    .alert-chip strong { color: var(--ink); font-weight: 600; }
+
+    /* Compact error diagnostics inside Live & Model */
+    .diag-note {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diag-note strong { color: var(--ink); font-weight: 500; }
+
+    /* ===== 2-CITY COMPARE MODAL ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(11, 14, 26, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-shell);
+      box-shadow: var(--shadow-shell);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .compare-chart-wrap {
+      position: relative;
+      height: 220px;
+      width: 100%;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .compare-table th, .compare-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .compare-table th.num, .compare-table td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .compare-table th {
+      font-size: 11px;
+      color: var(--ink-3);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .compare-table tbody tr:last-child td { border-bottom: none; }
+
+    /* ===== WEATHER × AQI SMOG TRAP PANEL ===== */
+    .smog-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: minmax(270px, 1.05fr) minmax(0, 1.65fr) minmax(240px, 0.95fr);
+      gap: 20px;
+      align-items: stretch;
+      transition: opacity 200ms var(--ease);
+    }
+
+    .frame[data-loading="true"] .smog-card { opacity: 0.72; }
+
+    .smog-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .smog-score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .smog-big {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .smog-big strong {
+      font-family: var(--font-display);
+      font-size: 36px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .smog-big span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .trap-meter {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .trap-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #f59e0b 52%, #ef4444);
+      transition: width 420ms var(--ease);
+    }
+
+    .verdict-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.4;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .verdict-box.alert { background: var(--rose-soft); border-color: rgba(239, 68, 68, 0.22); color: var(--rose-ink); }
+    .verdict-box.watch { background: var(--coral-soft); border-color: rgba(251, 111, 60, 0.22); color: var(--coral-ink); }
+    .verdict-box.normal { background: var(--green-soft); border-color: rgba(34, 197, 94, 0.22); color: var(--green-ink); }
+
+    .pollutant-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pol-chip {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .pol-chip small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .pol-chip strong {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .window-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .win-box {
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .win-box strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .smog-chart-wrap {
+      position: relative;
+      height: 210px;
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .smog-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .smog-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 5px;
+    }
+
+    .corr-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .corr-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .corr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .corr-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .corr-r {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .corr-r.neg { color: var(--coral-ink); }
+    .corr-r.pos { color: var(--violet); }
+    .corr-r.flat { color: var(--ink-3); }
+
+    .corr-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .corr-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 360ms var(--ease);
+    }
+
+    .corr-note {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    @media (max-width: 1180px) {
+      .smog-card { grid-template-columns: 1fr 1fr; }
+      .smog-card .smog-col:nth-child(2) { grid-column: 1 / -1; order: 3; }
+    }
+
+    @media (max-width: 780px) {
+      .smog-card { grid-template-columns: 1fr; }
+      .smog-card .smog-col:nth-child(2) { order: 0; }
+      .pollutant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 1180px) {
+      .row-top { grid-template-columns: 1fr; }
+      .row-bottom { grid-template-columns: 1fr 1fr; }
+      .row-bottom .card:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 780px) {
+      body { padding: 10px; }
+      .frame { padding: 12px; border-radius: 20px; }
+      .card { padding: 16px; border-radius: 18px; }
+      .row-bottom, .dash-mid, .cycle-body { grid-template-columns: 1fr; }
+      .row-bottom .card:last-child { grid-column: auto; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mini-trio { grid-template-columns: 1fr 1fr 1fr; }
+      .tool-input { width: 100%; flex: 1; }
+      .search-box { flex: 1; min-width: 200px; }
+      .results { left: 0; right: 0; width: auto; }
+    }
+
+    @media (max-width: 480px) {
+      .mini-trio { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-default-name="{{ default_city.name }}" data-default-lat="{{ default_city.lat }}" data-default-lon="{{ default_city.lon }}">
+  <div class="frame" id="frame" data-loading="true">
+
+    <!-- TOP ROW -->
+    <div class="row-top">
+
+      <!-- TOP LEFT: WEATHER CYCLE (Doughnut + callouts) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Weather Cycle</h2>
+            <p class="card-sub">Temperature regimes &amp; rain balance</p>
+          </div>
+          <span class="pill">
+            <span class="pill-icon" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span id="cyclePeriod">2022–2026</span>
+          </span>
+        </div>
+
+        <div class="cycle-body">
+          <div class="donut-wrap">
+            <canvas id="cCycle"></canvas>
+            <div class="donut-center">
+              <div class="donut-tile" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="cycle-side">
+            <div class="cycle-callout rain">
+              <div class="cycle-callout-title" id="calloutRain">Rainy Days</div>
+              <div class="cycle-callout-sub" id="calloutRainSub">Days with &gt;1 mm rain</div>
+            </div>
+
+            <div class="cycle-callout main">
+              <div class="cycle-hero" id="cycleAvg">—</div>
+              <div class="cycle-hero-sub" id="cycleDays">Avg daily mean</div>
+            </div>
+
+            <div class="cycle-callout dry">
+              <div class="cycle-callout-title" id="calloutDry">Dry Days</div>
+              <div class="cycle-callout-sub" id="calloutDrySub">Days with ≤1 mm rain</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOP RIGHT: MAIN DASHBOARD -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h1 class="card-title lg" id="cityTitle">{{ default_city.name }}</h1>
+            <p class="card-sub" id="citySub">{{ "%.2f"|format(default_city.lat) }}° N, {{ "%.2f"|format(default_city.lon) }}° E · Loading live conditions…</p>
+          </div>
+
+          <div class="dash-toolbar">
+            <button id="locateBtn" class="tool-btn" type="button" title="Detect my current area">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              My area
+            </button>
+
+            <select id="citySelect" class="tool-select" aria-label="Select major Indian city">
+              <option value="" disabled>Select city</option>
+              {% for c in cities %}
+                <option value="{{ c.lat }},{{ c.lon }}" data-name="{{ c.name }}" {% if c.name == default_city.name %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+
+            <div class="search-box" id="searchWrap">
+              <input id="citySearch" class="tool-input" type="search" placeholder="Search city…" autocomplete="off" aria-label="Search any Indian city or district">
+              <button id="searchBtn" class="tool-btn primary" type="button">Search</button>
+              <div class="results" id="results" role="listbox" aria-label="Matching Indian cities"></div>
+            </div>
+
+            <button id="compareBtn" class="tool-btn" type="button" title="Compare with another Indian city">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 4v16"/></svg>
+              Compare
+            </button>
+
+            <a id="reportLink" class="tool-btn" href="/report.md">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              Export
+            </a>
+
+            <button id="themeToggle" class="tool-btn" type="button" aria-label="Toggle dark mode" title="Toggle light / dark theme">
+              <svg id="themeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+              </svg>
+              <span id="themeLabel">Dark</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dash-mid">
+          <div class="trend-panel">
+            <div class="callout-strip">
+              <div class="float-chip">
+                <div>
+                  <small>Peak month</small>
+                  <span id="peakLabel">—</span>
+                </div>
+                <span class="badge coral" id="peakVal">—</span>
+              </div>
+              <div class="float-chip">
+                <div>
+                  <small>Coolest month</small>
+                  <span id="lowLabel">—</span>
+                </div>
+                <span class="badge green" id="lowVal">—</span>
+              </div>
+              <div class="float-chip">
+                <div>
+                  <small>Linear trend</small>
+                  <span id="trendVal">—</span>
+                </div>
+              </div>
+            </div>
+            <div class="green-chart-wrap">
+              <canvas id="cTemp"></canvas>
+            </div>
+          </div>
+
+          <div class="regime-panel">
+            <div class="regime-head">
+              <span>Temperature share</span>
+              <span class="status-chip" id="statusChip" data-kind="live">
+                <span class="dot"></span>
+                <span id="statusText">Loading</span>
+              </span>
+            </div>
+            <div class="regime-list" id="regimeList"></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <span class="kpi-label">Current Temp</span>
+              <span class="badge green" id="kpiLiveBadge">Live</span>
+            </div>
+            <div class="kpi-val" id="kpiCurrent">—</div>
+            <div class="kpi-foot">
+              <span class="kpi-sub" id="kpiCurrentSub">Real-time reading</span>
+              <span class="badge cyan" id="kpiCond">—</span>
+            </div>
+          </div>
+
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <span class="kpi-label">Hottest Day</span>
+            </div>
+            <div class="kpi-val" id="kpiHot">—</div>
+            <div class="kpi-foot">
+              <span class="kpi-sub" id="kpiHotDate">—</span>
+              <span class="badge coral">Max</span>
+            </div>
+          </div>
+
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <span class="kpi-label">Coldest Day</span>
+            </div>
+            <div class="kpi-val" id="kpiCold">—</div>
+            <div class="kpi-foot">
+              <span class="kpi-sub" id="kpiColdDate">—</span>
+              <span class="badge cyan">Min</span>
+            </div>
+          </div>
+
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <span class="kpi-label">Rainy Days</span>
+            </div>
+            <div class="kpi-val" id="kpiRainy">—</div>
+            <div class="kpi-foot">
+              <span class="kpi-sub" id="kpiRainySub">of archive</span>
+              <span class="badge violet" id="kpiRainyPct">—</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- CLIMATE ANOMALY & RISK ALERT STRIP -->
+    <section class="risk-strip" aria-label="Seasonal anomaly and extreme weather risk">
+      <div class="risk-left">
+        <span class="risk-badge normal" id="riskBadge">NORMAL</span>
+        <div>
+          <span class="risk-anomaly" id="riskAnomaly">—</span>
+          <div class="risk-meta" id="riskMeta">Comparing today against 5-year seasonal window</div>
+        </div>
+      </div>
+      <div class="risk-alerts" id="riskAlerts"></div>
+    </section>
+
+    <!-- WEATHER × AIR QUALITY SMOG TRAP ENGINE -->
+    <section class="smog-card" id="smogCard" aria-label="Weather and Air Quality Smog Trap analysis">
+      <div class="smog-col">
+        <div class="card-head" style="align-items:center">
+          <div>
+            <h2 class="card-title">Smog Trap Index</h2>
+            <p class="card-sub">Live Weather × Air Quality fusion</p>
+          </div>
+          <span class="risk-badge normal" id="aqiBadge">AQI —</span>
+        </div>
+
+        <div class="smog-score-row">
+          <div class="smog-big">
+            <strong id="trapScore">—</strong>
+            <span>/ 100 trap score</span>
+          </div>
+          <span class="badge violet" id="trapStatus">Loading</span>
+        </div>
+
+        <div class="trap-meter">
+          <div class="trap-meter-fill" id="trapMeterFill" style="width:0%"></div>
+        </div>
+
+        <div class="verdict-box" id="smogVerdict">Fetching live air quality &amp; atmospheric dispersion…</div>
+
+        <div class="pollutant-grid">
+          <div class="pol-chip"><small>PM2.5</small><strong id="polPm25">—</strong></div>
+          <div class="pol-chip"><small>PM10</small><strong id="polPm10">—</strong></div>
+          <div class="pol-chip"><small>NO₂</small><strong id="polNo2">—</strong></div>
+          <div class="pol-chip"><small>O₃</small><strong id="polO3">—</strong></div>
+        </div>
+
+        <div class="window-pair">
+          <div class="win-box">
+            <span>Worst window</span>
+            <strong id="winWorst">—</strong>
+          </div>
+          <div class="win-box">
+            <span>Cleanest window</span>
+            <strong id="winClean">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="smog-col">
+        <div class="card-head" style="align-items:center">
+          <div>
+            <h2 class="card-title">PM2.5 vs Wind Speed</h2>
+            <p class="card-sub" id="smogSeriesSub">Aligned hourly dispersion window (past 3d + next 2d)</p>
+          </div>
+          <div class="smog-legend">
+            <span><i class="smog-dot" style="background:#ef4444"></i>PM2.5 (µg/m³)</span>
+            <span><i class="smog-dot" style="background:#0ea5e9"></i>Wind (km/h)</span>
+          </div>
+        </div>
+        <div class="smog-chart-wrap">
+          <canvas id="cSmog"></canvas>
+        </div>
+      </div>
+
+      <div class="smog-col">
+        <div>
+          <h2 class="card-title">Trap Drivers</h2>
+          <p class="card-sub">Live Pearson r correlation with PM2.5</p>
+        </div>
+        <div class="corr-list" id="corrList"></div>
+      </div>
+    </section>
+
+    <!-- BOTTOM ROW (3 equal rounded cards) -->
+    <div class="row-bottom">
+
+      <!-- BOTTOM LEFT: MONTHLY RAINFALL (Capsule bar chart) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Monthly Rainfall</h2>
+            <p class="card-sub">Average precipitation by month (mm)</p>
+          </div>
+        </div>
+
+        <div class="peach-banner" id="rainBanner">↗ Wettest month: —</div>
+
+        <div class="rain-stat-row">
+          <div>
+            <div class="big-fig" id="wettestDay">—</div>
+            <div class="big-fig-sub">Wettest single day</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="pill">Jan–Dec</span>
+            <span class="pill" id="rainYearsChip">Archive</span>
+          </div>
+        </div>
+
+        <div class="rain-chart-wrap">
+          <canvas id="cRain"></canvas>
+        </div>
+      </section>
+
+      <!-- BOTTOM MIDDLE: FORECAST & TRENDS (Tabs + rounded row cards) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Forecast Trend</h2>
+            <p class="card-sub" id="listSub">Live 7-day outlook, ML model &amp; yearly totals</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="big-fig" id="forecastHero">—</div>
+          <div class="big-fig-sub" id="forecastHeroSub">Today's temperature range</div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Forecast views">
+          <button class="tab-btn active" type="button" data-tab="live">Live 7-Day</button>
+          <button class="tab-btn" type="button" data-tab="ml">ML Range</button>
+          <button class="tab-btn" type="button" data-tab="models">Models</button>
+          <button class="tab-btn" type="button" data-tab="yearly">Yearly</button>
+        </div>
+
+        <div class="trend-list" id="trendList"></div>
+      </section>
+
+      <!-- BOTTOM RIGHT: LIVE & MODEL BREAKDOWN (3 vivid mini cards + validation chart) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live &amp; Model</h2>
+            <p class="card-sub">Current conditions &amp; Random Forest fit</p>
+          </div>
+          <span class="pill">Last 90 days</span>
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="big-fig" id="modelR2">—</span>
+          <span class="badge green" id="modelDiff">—</span>
+        </div>
+
+        <div class="seg-bar" id="segBar" title="Random Forest feature importance share"></div>
+
+        <div class="mini-trio">
+          <div class="trio-card cyan">
+            <span class="trio-label">Humidity</span>
+            <span class="trio-val" id="trioHum">—</span>
+            <span class="trio-meta" id="trioFeels">Feels —</span>
+          </div>
+          <div class="trio-card violet">
+            <span class="trio-label">Wind</span>
+            <span class="trio-val" id="trioWind">—</span>
+            <span class="trio-meta" id="trioRainNow">Now —</span>
+          </div>
+          <div class="trio-card coral">
+            <span class="trio-label">Model MAE</span>
+            <span class="trio-val" id="trioMae">—</span>
+            <span class="trio-meta" id="trioBase">Base —</span>
+          </div>
+        </div>
+
+        <div class="dual-pills">
+          <div class="avg-pill">
+            <small>80% Band Coverage</small>
+            <strong id="avgActual">—</strong>
+          </div>
+          <div class="avg-pill">
+            <small>Dry / Rainy MAE</small>
+            <strong id="avgPred">—</strong>
+          </div>
+        </div>
+
+        <div class="diag-note" id="diagNote">
+          <span>Biggest miss: <strong id="missText">—</strong></span>
+          <span id="bandWidthText">Band —</span>
+        </div>
+
+        <div class="val-chart-wrap">
+          <canvas id="cVal"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="shell-foot">
+      <span id="footSource">Data: Open-Meteo Live Forecast &amp; Historical Archive API</span>
+      <span>Built with Flask &amp; Chart.js · <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener noreferrer">unslop</a></span>
+    </div>
+  </div>
+
+  <!-- 2-CITY CLIMATE COMPARISON MODAL -->
+  <div class="modal-backdrop" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="card-title" id="compareTitle">Climate Comparison</h2>
+          <p class="card-sub" id="compareSub">Side-by-side 5-year archive comparison</p>
+        </div>
+        <div class="modal-controls">
+          <select id="compareSelect" class="tool-select" aria-label="Select second Indian city to compare">
+            {% for c in cities %}
+              <option value="{{ c.lat }},{{ c.lon }}" data-name="{{ c.name }}" {% if loop.index == 2 %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+          <button id="compareClose" class="tool-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <div class="compare-chart-wrap">
+        <canvas id="cCompare"></canvas>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="num" id="cmpHeadA">City A</th>
+            <th class="num" id="cmpHeadB">City B</th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const frame = document.getElementById('frame');
+    const cityTitle = document.getElementById('cityTitle');
+    const citySub = document.getElementById('citySub');
+    const citySelect = document.getElementById('citySelect');
+    const citySearch = document.getElementById('citySearch');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchWrap = document.getElementById('searchWrap');
+    const resultsEl = document.getElementById('results');
+    const reportLink = document.getElementById('reportLink');
+    const statusChip = document.getElementById('statusChip');
+    const statusText = document.getElementById('statusText');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+    const compareBtn = document.getElementById('compareBtn');
+    const compareModal = document.getElementById('compareModal');
+    const compareSelect = document.getElementById('compareSelect');
+    const compareClose = document.getElementById('compareClose');
+    const locateBtn = document.getElementById('locateBtn');
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function syncThemeButton() {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      themeLabel.textContent = dark ? 'Light' : 'Dark';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      themeIcon.innerHTML = dark
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'
+        : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+      Chart.defaults.color = cssVar('--chart-tick') || '#8c92a6';
+    }
+
+    const DEFAULT_CITY = {
+      name: document.body.dataset.defaultName,
+      lat: Number(document.body.dataset.defaultLat),
+      lon: Number(document.body.dataset.defaultLon)
+    };
+    let currentCity = DEFAULT_CITY;
+
+    const charts = {};
+    let activeReq = 0;
+    let activeTab = 'live';
+    let lastData = null;
+
+    Chart.defaults.font.family = '"Plus Jakarta Sans", system-ui, sans-serif';
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#8c92a6';
+
+    function formatCoords(lat, lon) {
+      return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`;
+    }
+
+    const numAnimMap = new WeakMap();
+    const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function animateNumber(id, target, formatter, duration = 520) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const numTarget = Number(target);
+      if (!Number.isFinite(numTarget) || prefersReduced()) {
+        el.textContent = formatter(numTarget);
+        el.dataset.numVal = String(numTarget);
+        return;
+      }
+      const prev = numAnimMap.get(el);
+      if (prev) cancelAnimationFrame(prev);
+      const startVal = el.dataset.numVal !== undefined ? Number(el.dataset.numVal) : 0;
+      const startTs = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - startTs) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = startVal + (numTarget - startVal) * eased;
+        el.textContent = formatter(current);
+        if (t < 1) {
+          numAnimMap.set(el, requestAnimationFrame(step));
+        } else {
+          el.textContent = formatter(numTarget);
+          el.dataset.numVal = String(numTarget);
+        }
+      };
+      numAnimMap.set(el, requestAnimationFrame(step));
+    }
+
+    function setStatus(text, kind = 'live') {
+      statusText.textContent = text;
+      statusChip.dataset.kind = kind;
+    }
+
+    function destroyAndCreate(id, config) {
+      try {
+        if (charts[id]) charts[id].destroy();
+        const canvas = document.getElementById(id);
+        if (!canvas || typeof Chart === 'undefined') return;
+        charts[id] = new Chart(canvas, config);
+      } catch (err) {
+        console.error('Chart render error for', id, err);
+      }
+    }
+
+    function weatherSvg(kind) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '15');
+      svg.setAttribute('height', '15');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+
+      const add = (tag, attrs) => {
+        const el = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        svg.appendChild(el);
+      };
+
+      if (kind === 'sun') {
+        add('circle', { cx: '12', cy: '12', r: '4' });
+        add('path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41' });
+      } else if (kind === 'rain' || kind === 'storm') {
+        add('path', { d: 'M16 13a4 4 0 0 0 0-8 5 5 0 0 0-9.6-1.4A3.5 3.5 0 0 0 6.5 11H16' });
+        add('path', { d: 'M8 16l-1 3M12 16l-1 3M16 16l-1 3' });
+      } else if (kind === 'calendar') {
+        add('rect', { x: '3', y: '5', width: '18', height: '16', rx: '3' });
+        add('path', { d: 'M8 3v4M16 3v4M3 10h18' });
+      } else {
+        add('path', { d: 'M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16.8 9a3.5 3.5 0 0 1 .7 10z' });
+      }
+      return svg;
+    }
+
+    function renderRegimes(regimes, totalDays) {
+      const wrap = document.getElementById('regimeList');
+      wrap.replaceChildren();
+      const denom = Math.max(1, totalDays || 1);
+      for (const item of regimes) {
+        const pct = Math.round((item.count / denom) * 100);
+        const row = document.createElement('div');
+        row.className = 'regime-row';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'regime-label';
+        lbl.textContent = item.label;
+
+        const p = document.createElement('span');
+        p.className = 'regime-pct';
+        p.textContent = `${pct}%`;
+
+        const track = document.createElement('div');
+        track.className = 'regime-track';
+        const fill = document.createElement('div');
+        fill.className = 'regime-fill';
+        fill.style.width = `${Math.max(item.count > 0 ? 4 : 0, pct)}%`;
+        track.appendChild(fill);
+
+        row.append(lbl, p, track);
+        wrap.appendChild(row);
+      }
+    }
+
+    function renderSegBar(importance) {
+      const bar = document.getElementById('segBar');
+      bar.replaceChildren();
+      const colors = ['#22b8e8', '#84cc16', '#f59e0b', '#7c5cff', '#fb6f3c', '#94a3b8'];
+      const entries = Object.entries(importance || {}).slice(0, 6);
+      entries.forEach(([k, v], i) => {
+        const seg = document.createElement('div');
+        seg.className = 'seg';
+        seg.style.flexGrow = String(Math.max(0.02, Number(v)));
+        seg.style.background = colors[i % colors.length];
+        seg.title = `${k}: ${(Number(v) * 100).toFixed(1)}%`;
+        bar.appendChild(seg);
+      });
+    }
+
+    function makeTrendRow(kind, title, subtitle, valueText, badgeText, badgeClass) {
+      const row = document.createElement('div');
+      row.className = 'trend-row';
+
+      const left = document.createElement('div');
+      left.className = 'tr-left';
+      const iconBox = document.createElement('div');
+      iconBox.className = `tr-icon ${kind}`;
+      iconBox.appendChild(weatherSvg(kind));
+
+      const txt = document.createElement('div');
+      txt.style.minWidth = '0';
+      const nm = document.createElement('div');
+      nm.className = 'tr-name';
+      nm.textContent = title;
+      const ds = document.createElement('div');
+      ds.className = 'tr-desc';
+      ds.textContent = subtitle;
+      txt.append(nm, ds);
+      left.append(iconBox, txt);
+
+      const right = document.createElement('div');
+      right.className = 'tr-right';
+      const val = document.createElement('span');
+      val.className = 'tr-val';
+      val.textContent = valueText;
+      const badge = document.createElement('span');
+      badge.className = `badge ${badgeClass}`;
+      badge.textContent = badgeText;
+      right.append(val, badge);
+
+      row.append(left, right);
+      return row;
+    }
+
+    function renderActiveTab() {
+      const list = document.getElementById('trendList');
+      const hero = document.getElementById('forecastHero');
+      const heroSub = document.getElementById('forecastHeroSub');
+      list.replaceChildren();
+      if (!lastData) return;
+
+      if (activeTab === 'live') {
+        const live = lastData.live;
+        if (live && live.daily && live.daily.length) {
+          const today = live.daily[0];
+          hero.textContent = `${today.tmin.toFixed(1)}° – ${today.tmax.toFixed(1)}°C`;
+          const timePart = (live.current.time || '').split('T')[1] || '';
+          heroSub.textContent = `Today · ${live.current.condition}${timePart ? ' · updated ' + timePart : ''}`;
+
+          live.daily.forEach((d, idx) => {
+            const dt = new Date(d.date + 'T00:00:00');
+            const label = idx === 0
+              ? 'Today'
+              : dt.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' });
+            const rainBadge = d.rain > 0.5 ? `${d.rain.toFixed(1)} mm` : `${d.wind.toFixed(0)} km/h`;
+            const bClass = d.rain > 0.5 ? 'cyan' : 'green';
+            list.appendChild(makeTrendRow(d.kind, label, d.condition, `${d.tmin.toFixed(0)}° / ${d.tmax.toFixed(0)}°`, rainBadge, bClass));
+          });
+        } else {
+          hero.textContent = 'Unavailable';
+          heroSub.textContent = 'Live forecast API could not be reached';
+          list.appendChild(makeTrendRow('cloud', 'Offline', 'Showing ML tab instead', '—', 'N/A', 'rose'));
+        }
+      } else if (activeTab === 'ml') {
+        const fc = lastData.forecast || [];
+        const diag = lastData.model.diagnostics || {};
+        if (fc.length) {
+          const avg = fc.reduce((a, b) => a + Number(b.tmean), 0) / fc.length;
+          hero.textContent = `${avg.toFixed(1)} °C`;
+          heroSub.textContent = `RF 7-day forecast · 80% interval (${diag.coverage_pct ?? '—'}% test coverage)`;
+          fc.forEach(d => {
+            const dt = new Date(d.date + 'T00:00:00');
+            const label = dt.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' });
+            const rangeText = `${Number(d.low).toFixed(1)}°–${Number(d.high).toFixed(1)}°`;
+            list.appendChild(makeTrendRow('cloud', label, 'RF 80% confidence range', `${Number(d.tmean).toFixed(1)} °C`, rangeText, 'violet'));
+          });
+        }
+      } else if (activeTab === 'models') {
+        const rows = lastData.model.comparison || [];
+        const best = rows[0];
+        if (best) {
+          hero.textContent = `${best.mae.toFixed(2)} °C MAE`;
+          heroSub.textContent = `Best: ${best.name} · time-ordered 80/20 split`;
+        }
+        rows.forEach((r, idx) => {
+          const deltaTxt = r.name.includes('Baseline')
+            ? 'Baseline'
+            : `${r.delta_mae <= 0 ? '' : '+'}${r.delta_mae.toFixed(2)}°`;
+          const bClass = idx === 0 ? 'green' : (r.delta_mae < 0 ? 'cyan' : 'coral');
+          list.appendChild(makeTrendRow(
+            idx === 0 ? 'sun' : 'cloud',
+            r.name,
+            `RMSE ${r.rmse.toFixed(2)}°C · R² ${r.r2.toFixed(3)}`,
+            `${r.mae.toFixed(2)}° MAE`,
+            idx === 0 ? 'Best' : deltaTxt,
+            bClass
+          ));
+        });
+      } else {
+        const yrs = lastData.analysis.yearly || [];
+        hero.textContent = `${Number(lastData.analysis.stats.avg_temp).toFixed(1)} °C`;
+        heroSub.textContent = `${yrs.length}-year archive mean & annual rainfall`;
+        yrs.forEach(y => {
+          list.appendChild(makeTrendRow(
+            'calendar',
+            String(y.year),
+            `${Number(y.rain).toFixed(0)} mm annual rain`,
+            `${Number(y.tmean).toFixed(1)} °C`,
+            y.rain > 500 ? 'Wet' : 'Dry',
+            y.rain > 500 ? 'violet' : 'green'
+          ));
+        });
+      }
+    }
+
+    function renderSmogTrap(smog) {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const aqiBadge = document.getElementById('aqiBadge');
+      const trapStatus = document.getElementById('trapStatus');
+      const verdictBox = document.getElementById('smogVerdict');
+      const meterFill = document.getElementById('trapMeterFill');
+      const corrList = document.getElementById('corrList');
+      corrList.replaceChildren();
+
+      if (!smog || !smog.current) {
+        aqiBadge.textContent = 'AQI N/A';
+        aqiBadge.className = 'risk-badge watch';
+        trapStatus.textContent = 'Offline';
+        trapStatus.className = 'badge coral';
+        document.getElementById('trapScore').textContent = '—';
+        meterFill.style.width = '0%';
+        verdictBox.textContent = 'Live Air Quality API is temporarily unavailable.';
+        verdictBox.className = 'verdict-box watch';
+        ['polPm25', 'polPm10', 'polNo2', 'polO3', 'winWorst', 'winClean'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        return;
+      }
+
+      const c = smog.current;
+      aqiBadge.textContent = `AQI ${c.us_aqi} · ${c.aqi_label}`;
+      aqiBadge.className = `risk-badge ${c.aqi_level}`;
+      animateNumber('trapScore', c.trap_score, v => String(Math.round(v)));
+      meterFill.style.width = `${Math.max(4, Math.min(100, c.trap_score))}%`;
+      trapStatus.textContent = c.trap_status;
+      trapStatus.className = c.trap_level === 'alert' ? 'badge rose' : (c.trap_level === 'watch' ? 'badge coral' : 'badge green');
+      verdictBox.textContent = c.verdict;
+      verdictBox.className = `verdict-box ${c.trap_level}`;
+
+      document.getElementById('polPm25').textContent = `${c.pm25} µg`;
+      document.getElementById('polPm10').textContent = `${c.pm10} µg`;
+      document.getElementById('polNo2').textContent = `${c.no2}`;
+      document.getElementById('polO3').textContent = `${c.o3}`;
+
+      document.getElementById('winWorst').textContent = smog.worst_window
+        ? `${smog.worst_window.time.slice(5)} · ${smog.worst_window.pm25} µg`
+        : '—';
+      document.getElementById('winClean').textContent = smog.clean_window
+        ? `${smog.clean_window.time.slice(5)} · ${smog.clean_window.pm25} µg`
+        : '—';
+      document.getElementById('smogSeriesSub').textContent =
+        `${smog.hourly_hours} aligned hours · live wind & PM2.5 coupling`;
+
+      // Correlation cards
+      for (const item of smog.correlations || []) {
+        const card = document.createElement('div');
+        card.className = 'corr-item';
+
+        const top = document.createElement('div');
+        top.className = 'corr-top';
+        const lbl = document.createElement('span');
+        lbl.className = 'corr-label';
+        lbl.textContent = item.label;
+        const rVal = document.createElement('span');
+        const rv = Number(item.r);
+        rVal.className = `corr-r ${rv < -0.15 ? 'neg' : (rv > 0.15 ? 'pos' : 'flat')}`;
+        rVal.textContent = `r = ${rv >= 0 ? '+' : ''}${rv.toFixed(2)}`;
+        top.append(lbl, rVal);
+
+        const track = document.createElement('div');
+        track.className = 'corr-bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'corr-bar-fill';
+        fill.style.width = `${Math.max(4, Math.min(100, Math.abs(rv) * 100))}%`;
+        fill.style.background = rv < -0.15 ? '#fb6f3c' : (rv > 0.15 ? '#7c5cff' : '#94a3b8');
+        track.appendChild(fill);
+
+        const note = document.createElement('div');
+        note.className = 'corr-note';
+        note.textContent = item.note;
+
+        card.append(top, track, note);
+        corrList.appendChild(card);
+      }
+
+      // Dual-axis PM2.5 vs Wind Speed chart
+      const gridColor = cssVar('--chart-grid');
+      const tickColor = cssVar('--chart-tick');
+      const tooltipBg = cssVar('--tooltip-bg');
+      const tooltipInk = cssVar('--tooltip-ink');
+      const sCanvas = document.getElementById('cSmog');
+      const sCtx = sCanvas.getContext('2d');
+      const gPm = sCtx.createLinearGradient(0, 0, 0, 210);
+      gPm.addColorStop(0, dark ? 'rgba(248, 113, 113, 0.34)' : 'rgba(239, 68, 68, 0.24)');
+      gPm.addColorStop(1, 'rgba(239, 68, 68, 0.01)');
+
+      destroyAndCreate('cSmog', {
+        type: 'line',
+        data: {
+          labels: smog.series.labels,
+          datasets: [
+            {
+              label: 'PM2.5 (µg/m³)',
+              data: smog.series.pm25,
+              borderColor: dark ? '#f87171' : '#ef4444',
+              backgroundColor: gPm,
+              borderWidth: 2,
+              tension: 0.32,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Wind (km/h)',
+              data: smog.series.wind,
+              borderColor: dark ? '#38bdf8' : '#0ea5e9',
+              borderWidth: 2,
+              borderDash: [4, 3],
+              tension: 0.32,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: tooltipBg, titleColor: tooltipInk, bodyColor: tooltipInk, cornerRadius: 10, padding: 10 }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 7, color: tickColor } },
+            y: {
+              position: 'left',
+              grid: { color: gridColor },
+              border: { display: false },
+              ticks: { maxTicksLimit: 4, color: dark ? '#fca5a5' : '#dc2626', callback: v => `${v}` }
+            },
+            y1: {
+              position: 'right',
+              grid: { display: false },
+              border: { display: false },
+              ticks: { maxTicksLimit: 4, color: dark ? '#7dd3fc' : '#0284c7', callback: v => `${v} km/h` }
+            }
+          }
+        }
+      });
+    }
+
+    function drawAllCharts(data) {
+      const a = data.analysis;
+      const m = data.model;
+      const s = a.stats;
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const gridColor = cssVar('--chart-grid');
+      const tickColor = cssVar('--chart-tick');
+      const tickXColor = cssVar('--chart-tick-x');
+      const trackColor = cssVar('--chart-track');
+      const cutoutBorder = cssVar('--chart-cutout-border');
+      const tooltipBg = cssVar('--tooltip-bg');
+      const tooltipInk = cssVar('--tooltip-ink');
+
+      // 1. Doughnut: Temperature Regimes
+      destroyAndCreate('cCycle', {
+        type: 'doughnut',
+        data: {
+          labels: a.regimes.map(r => r.label),
+          datasets: [{
+            data: a.regimes.map(r => r.count),
+            backgroundColor: dark
+              ? ['#9075ff', '#84cc16', '#38bdf8', '#6d5db8']
+              : ['#7c5cff', '#84cc16', '#38bdf8', '#c4b5fd'],
+            borderWidth: 3,
+            borderColor: cutoutBorder,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '56%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: tooltipBg,
+              titleColor: tooltipInk,
+              bodyColor: tooltipInk,
+              cornerRadius: 10,
+              padding: 10,
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${ctx.raw} days`
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Smooth green area chart: Monthly Mean Temperature
+      const tCanvas = document.getElementById('cTemp');
+      const tCtx = tCanvas.getContext('2d');
+      const gGreen = tCtx.createLinearGradient(0, 0, 0, 158);
+      gGreen.addColorStop(0, dark ? 'rgba(52, 211, 153, 0.30)' : 'rgba(34, 197, 94, 0.28)');
+      gGreen.addColorStop(1, dark ? 'rgba(52, 211, 153, 0.01)' : 'rgba(34, 197, 94, 0.01)');
+
+      destroyAndCreate('cTemp', {
+        type: 'line',
+        data: {
+          labels: a.monthly.labels,
+          datasets: [{
+            label: 'Mean Temp (°C)',
+            data: a.monthly.tmean,
+            borderColor: dark ? '#34d399' : '#22c55e',
+            backgroundColor: gGreen,
+            borderWidth: 2,
+            tension: 0.34,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: dark ? '#34d399' : '#22c55e',
+            pointHoverBorderColor: cutoutBorder,
+            pointHoverBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: tooltipBg, titleColor: tooltipInk, bodyColor: tooltipInk, cornerRadius: 10, padding: 10 }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 7, color: tickColor } },
+            y: { grid: { color: gridColor }, border: { display: false }, ticks: { maxTicksLimit: 4, color: tickColor, callback: v => `${v}°` } }
+          }
+        }
+      });
+
+      // 3. Capsule pill bar chart: 12-month avg rainfall with full neutral track
+      const rainVals = a.climatology.rain_avg;
+      const trackMax = Math.max(20, Math.ceil(Math.max(...rainVals) * 1.15 / 10) * 10);
+      destroyAndCreate('cRain', {
+        type: 'bar',
+        data: {
+          labels: a.climatology.labels,
+          datasets: [{
+            label: 'Avg Rainfall (mm)',
+            data: rainVals,
+            backgroundColor: rainVals.map(v =>
+              v >= Math.max(...rainVals) * 0.45
+                ? (dark ? '#9075ff' : '#7c5cff')
+                : (dark ? '#4b4482' : '#c4b5fd')
+            ),
+            borderRadius: 999,
+            borderSkipped: false,
+            barPercentage: 0.62,
+            categoryPercentage: 0.85
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: tooltipBg, titleColor: tooltipInk, bodyColor: tooltipInk, cornerRadius: 10, padding: 10, callbacks: { label: c => ` ${c.raw} mm avg` } }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { color: tickXColor } },
+            y: {
+              display: false,
+              min: 0,
+              max: trackMax
+            }
+          }
+        },
+        plugins: [{
+          id: 'capsuleTracks',
+          beforeDatasetsDraw(chart) {
+            if (!chart.chartArea) return;
+            const { ctx, chartArea: { top, bottom } } = chart;
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || !meta.data || !meta.data.length) return;
+            ctx.save();
+            ctx.fillStyle = trackColor;
+            for (const bar of meta.data) {
+              const w = bar.width;
+              if (!w || bottom <= top) continue;
+              const left = bar.x - w / 2;
+              const r = Math.min(w / 2, (bottom - top) / 2);
+              ctx.beginPath();
+              if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(left, top, w, bottom - top, r);
+              } else {
+                ctx.rect(left, top, w, bottom - top);
+              }
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }]
+      });
+
+      // 4. Bottom-right actual vs predicted with shaded 80% uncertainty band
+      destroyAndCreate('cVal', {
+        type: 'line',
+        data: {
+          labels: m.test_dates.map(d => d.slice(5)),
+          datasets: [
+            {
+              label: '80% High (°C)',
+              data: m.upper || [],
+              borderColor: 'transparent',
+              backgroundColor: 'transparent',
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: '80% Band (°C)',
+              data: m.lower || [],
+              borderColor: 'transparent',
+              backgroundColor: dark ? 'rgba(144, 117, 255, 0.22)' : 'rgba(124, 92, 255, 0.16)',
+              pointRadius: 0,
+              fill: '-1'
+            },
+            {
+              label: 'Actual (°C)',
+              data: m.actual,
+              borderColor: dark ? '#fb7f4e' : '#fb6f3c',
+              borderWidth: 1.75,
+              tension: 0.25,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            },
+            {
+              label: 'Predicted (°C)',
+              data: m.predicted,
+              borderColor: dark ? '#9075ff' : '#7c5cff',
+              borderWidth: 1.5,
+              borderDash: [4, 3],
+              tension: 0.25,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: tooltipBg,
+              titleColor: tooltipInk,
+              bodyColor: tooltipInk,
+              cornerRadius: 10,
+              padding: 10,
+              filter: item => item.datasetIndex >= 2
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 6, color: tickColor } },
+            y: { grid: { color: gridColor }, border: { display: false }, ticks: { maxTicksLimit: 3, color: tickColor, callback: v => `${v}°` } }
+          }
+        }
+      });
+
+      // Suppress unused-var lint note cleanly
+      void s;
+    }
+
+    async function loadCity(city) {
+      const reqId = ++activeReq;
+      const qs = new URLSearchParams({ city: city.name, lat: city.lat, lon: city.lon }).toString();
+      frame.dataset.loading = 'true';
+      setStatus('Updating…', 'live');
+
+      const matchVal = `${city.lat},${city.lon}`;
+      const hasOption = [...citySelect.options].some(o => o.value === matchVal);
+      citySelect.value = hasOption ? matchVal : '';
+
+      // Keep compare default distinct from current city
+      const curCmp = compareSelect.selectedOptions[0];
+      if (curCmp && curCmp.value === matchVal) {
+        const alt = [...compareSelect.options].find(o => o.value !== matchVal);
+        if (alt) compareSelect.value = alt.value;
+      }
+
+      try {
+        const res = await fetch(`/api/weather?${qs}`);
+        const data = await res.json();
+        if (reqId !== activeReq) return;
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        lastData = data;
+        currentCity = city;
+        const a = data.analysis;
+        const s = a.stats;
+        const m = data.model;
+        const live = data.live;
+        const anom = data.anomaly;
+        const diag = m.diagnostics;
+
+        const rangeLabel = `${s.start_date.slice(0, 4)}–${s.end_date.slice(0, 4)}`;
+        cityTitle.textContent = city.name;
+        document.title = `${city.name} — Weather Dashboard`;
+        citySub.textContent = `${formatCoords(city.lat, city.lon)} · Archive through ${s.end_date}`;
+        reportLink.href = `/report.md?${qs}`;
+
+        // Top-left Weather Cycle
+        document.getElementById('cyclePeriod').textContent = rangeLabel;
+        animateNumber('cycleAvg', s.avg_temp, v => `${v.toFixed(1)}°C`);
+        document.getElementById('cycleDays').textContent = `across ${s.days.toLocaleString()} days`;
+        document.getElementById('calloutRain').textContent = `${s.rainy_days} Rainy days`;
+        document.getElementById('calloutRainSub').textContent = `${Math.round((s.rainy_days / Math.max(1, s.days)) * 100)}% of archive (>1 mm)`;
+        document.getElementById('calloutDry').textContent = `${s.dry_days} Dry days`;
+        document.getElementById('calloutDrySub').textContent = `${Math.round((s.dry_days / Math.max(1, s.days)) * 100)}% of archive (≤1 mm)`;
+
+        // Top-right callouts & regimes
+        document.getElementById('peakLabel').textContent = s.peak_month;
+        document.getElementById('peakVal').textContent = `${s.peak_month_temp.toFixed(1)}°C`;
+        document.getElementById('lowLabel').textContent = s.low_month;
+        document.getElementById('lowVal').textContent = `${s.low_month_temp.toFixed(1)}°C`;
+        const tVal = Number(s.trend_c_per_year);
+        document.getElementById('trendVal').textContent = `${tVal >= 0 ? '+' : ''}${tVal.toFixed(2)}°C/yr`;
+        renderRegimes(a.regimes, s.days);
+
+        // 4 KPI tiles
+        if (live && live.current) {
+          animateNumber('kpiCurrent', live.current.temp, v => `${v.toFixed(1)}°C`);
+          document.getElementById('kpiCurrentSub').textContent = `Feels ${live.current.feels_like.toFixed(1)}°C`;
+          document.getElementById('kpiCond').textContent = live.current.condition;
+          document.getElementById('kpiLiveBadge').textContent = 'Live';
+          document.getElementById('kpiLiveBadge').className = 'badge green';
+
+          animateNumber('trioHum', live.current.humidity, v => `${Math.round(v)}%`);
+          document.getElementById('trioFeels').textContent = `Feels ${live.current.feels_like.toFixed(1)}°C`;
+          animateNumber('trioWind', live.current.wind, v => `${v.toFixed(1)}`);
+          document.getElementById('trioRainNow').textContent = `km/h · ${live.current.rain.toFixed(1)} mm`;
+        } else {
+          animateNumber('kpiCurrent', s.avg_temp, v => `${v.toFixed(1)}°C`);
+          document.getElementById('kpiCurrentSub').textContent = 'Archive mean (offline)';
+          document.getElementById('kpiCond').textContent = 'Offline';
+          document.getElementById('kpiLiveBadge').textContent = 'Archive';
+          document.getElementById('kpiLiveBadge').className = 'badge coral';
+
+          document.getElementById('trioHum').textContent = '—';
+          document.getElementById('trioFeels').textContent = 'Live API offline';
+          document.getElementById('trioWind').textContent = '—';
+          document.getElementById('trioRainNow').textContent = 'km/h';
+        }
+
+        animateNumber('kpiHot', s.hottest, v => `${v.toFixed(1)}°C`);
+        document.getElementById('kpiHotDate').textContent = s.hottest_date;
+        animateNumber('kpiCold', s.coldest, v => `${v.toFixed(1)}°C`);
+        document.getElementById('kpiColdDate').textContent = s.coldest_date;
+        animateNumber('kpiRainy', s.rainy_days, v => String(Math.round(v)));
+        document.getElementById('kpiRainySub').textContent = `of ${s.days} days`;
+        document.getElementById('kpiRainyPct').textContent = `${Math.round((s.rainy_days / Math.max(1, s.days)) * 100)}%`;
+
+        // Bottom-left Rainfall
+        const rainArr = a.climatology.rain_avg;
+        const wetIdx = rainArr.indexOf(Math.max(...rainArr));
+        document.getElementById('rainBanner').textContent = `↗ Wettest: ${a.climatology.labels[wetIdx]} · ${rainArr[wetIdx].toFixed(1)} mm avg`;
+        animateNumber('wettestDay', s.wettest_day_mm, v => `${v.toFixed(1)} mm`);
+        document.getElementById('rainYearsChip').textContent = rangeLabel;
+
+        // Bottom-middle Forecast Tabs
+        renderActiveTab();
+
+        // Anomaly & Risk Intelligence Strip
+        if (anom) {
+          const rb = document.getElementById('riskBadge');
+          rb.textContent = anom.risk_level.toUpperCase();
+          rb.className = `risk-badge ${anom.risk_level}`;
+          const sign = anom.anomaly_c >= 0 ? '+' : '';
+          document.getElementById('riskAnomaly').textContent = `${sign}${anom.anomaly_c.toFixed(1)}°C vs seasonal normal`;
+          document.getElementById('riskMeta').textContent =
+            `${anom.today_est_tmean.toFixed(1)}°C vs ${anom.normal_tmean.toFixed(1)}°C avg · ${anom.percentile}th pct · z=${anom.z_score >= 0 ? '+' : ''}${anom.z_score.toFixed(2)} · dry streak ${s.trailing_dry_days}d (max ${s.longest_dry_spell}d)`;
+
+          const alertsEl = document.getElementById('riskAlerts');
+          alertsEl.replaceChildren();
+          (anom.alerts || []).forEach(al => {
+            const chip = document.createElement('div');
+            chip.className = 'alert-chip';
+            const st = document.createElement('strong');
+            st.textContent = al.type;
+            chip.append(st, document.createTextNode(` · ${al.detail}`));
+            alertsEl.appendChild(chip);
+          });
+        }
+
+        // Bottom-right Model
+        animateNumber('modelR2', m.r2, v => `R² ${v.toFixed(3)}`);
+        const gain = Number(m.baseline_mae) - Number(m.mae);
+        document.getElementById('modelDiff').textContent = gain >= 0 ? `-${gain.toFixed(2)}°C vs base` : `+${Math.abs(gain).toFixed(2)}°C vs base`;
+        document.getElementById('modelDiff').className = gain >= 0 ? 'badge green' : 'badge coral';
+        animateNumber('trioMae', m.mae, v => `${v.toFixed(2)}°C`);
+        document.getElementById('trioBase').textContent = `Base ${Number(m.baseline_mae).toFixed(2)}°C`;
+        renderSegBar(m.importance);
+
+        if (diag) {
+          document.getElementById('avgActual').textContent = `${diag.coverage_pct.toFixed(1)}%`;
+          const drySlice = (diag.slices || []).find(x => x.label.startsWith('Dry'));
+          const rainSlice = (diag.slices || []).find(x => x.label.startsWith('Rainy'));
+          const dryTxt = drySlice && drySlice.mae !== null ? `${drySlice.mae.toFixed(2)}°` : '—';
+          const rainTxt = rainSlice && rainSlice.mae !== null ? `${rainSlice.mae.toFixed(2)}°` : '—';
+          document.getElementById('avgPred').textContent = `${dryTxt} / ${rainTxt}`;
+          const miss = diag.biggest_miss;
+          document.getElementById('missText').textContent = `${miss.date} (${miss.error.toFixed(1)}° err, ${miss.rain_mm.toFixed(1)} mm)`;
+          document.getElementById('bandWidthText').textContent = `Avg band ±${(diag.avg_band_c / 2).toFixed(1)}°C`;
+        }
+
+        drawAllCharts(data);
+        renderSmogTrap(data.smog);
+
+        if (data.source === 'synthetic-fallback') {
+          setStatus('Synthetic fallback', 'warn');
+        } else if (live) {
+          setStatus('Live + Archive', 'live');
+        } else {
+          setStatus('Cached archive', 'cached');
+        }
+      } catch (err) {
+        if (reqId !== activeReq) return;
+        setStatus(`Error: ${err.message}`, 'error');
+      } finally {
+        if (reqId === activeReq) frame.dataset.loading = 'false';
+      }
+    }
+
+    function showResults(items, note = '') {
+      resultsEl.replaceChildren();
+      if (!items.length) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'result-opt';
+        b.disabled = true;
+        b.setAttribute('role', 'option');
+        b.textContent = note || 'No matching city found';
+        resultsEl.appendChild(b);
+        resultsEl.classList.add('open');
+        return;
+      }
+      for (const item of items) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'result-opt';
+        b.setAttribute('role', 'option');
+        const nm = document.createElement('span');
+        nm.textContent = item.name;
+        const rc = document.createElement('span');
+        rc.className = 'rc';
+        rc.textContent = formatCoords(item.lat, item.lon);
+        b.append(nm, rc);
+        b.addEventListener('click', () => {
+          resultsEl.classList.remove('open');
+          citySearch.value = item.name;
+          saveUserCity(item);
+          loadCity(item);
+        });
+        resultsEl.appendChild(b);
+      }
+      resultsEl.classList.add('open');
+    }
+
+    async function runSearch() {
+      const q = citySearch.value.trim();
+      if (q.length < 2) {
+        setStatus('Type 2+ letters', 'warn');
+        return;
+      }
+      searchBtn.disabled = true;
+      searchBtn.textContent = '…';
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        showResults(data.results || [], data.source === 'local-fallback' ? 'Offline: no match in major cities' : 'No matching Indian city');
+      } catch (err) {
+        setStatus(`Search error`, 'error');
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = 'Search';
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        activeTab = btn.dataset.tab;
+        renderActiveTab();
+      });
+    });
+
+    citySelect.addEventListener('change', () => {
+      const opt = citySelect.selectedOptions[0];
+      if (!opt || !opt.value) return;
+      const [lat, lon] = opt.value.split(',').map(Number);
+      citySearch.value = '';
+      resultsEl.classList.remove('open');
+      const picked = { name: opt.dataset.name, lat, lon };
+      saveUserCity(picked);
+      loadCity(picked);
+    });
+
+    searchBtn.addEventListener('click', runSearch);
+    citySearch.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      } else if (e.key === 'Escape') {
+        resultsEl.classList.remove('open');
+      }
+    });
+    document.addEventListener('click', e => {
+      if (!searchWrap.contains(e.target)) resultsEl.classList.remove('open');
+    });
+
+    async function loadCompare() {
+      const opt = compareSelect.selectedOptions[0];
+      if (!opt) return;
+      const [lat2, lon2] = opt.value.split(',').map(Number);
+      const city2 = opt.dataset.name;
+      const qs = new URLSearchParams({
+        city1: currentCity.name, lat1: currentCity.lat, lon1: currentCity.lon,
+        city2, lat2, lon2
+      }).toString();
+      document.getElementById('compareSub').textContent = `Loading ${currentCity.name} vs ${city2}…`;
+      try {
+        const res = await fetch(`/api/compare?${qs}`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+        const a = d.city_a;
+        const b = d.city_b;
+        document.getElementById('compareSub').textContent = `${a.name} vs ${b.name} (2022–2026 archive)`;
+        document.getElementById('cmpHeadA').textContent = a.name;
+        document.getElementById('cmpHeadB').textContent = b.name;
+
+        const rows = [
+          ['Avg temperature', `${a.avg_temp.toFixed(1)} °C`, `${b.avg_temp.toFixed(1)} °C`],
+          ['Hottest day', `${a.hottest.toFixed(1)} °C`, `${b.hottest.toFixed(1)} °C`],
+          ['Coldest day', `${a.coldest.toFixed(1)} °C`, `${b.coldest.toFixed(1)} °C`],
+          ['Rainy days (>1 mm)', String(a.rainy_days), String(b.rainy_days)],
+          ['Avg annual rain', `${a.annual_rain_avg.toFixed(0)} mm`, `${b.annual_rain_avg.toFixed(0)} mm`],
+          ['Longest dry spell', `${a.longest_dry_spell} days`, `${b.longest_dry_spell} days`],
+          ['Warming trend', `${a.trend_c_per_year >= 0 ? '+' : ''}${a.trend_c_per_year.toFixed(2)} °C/yr`, `${b.trend_c_per_year >= 0 ? '+' : ''}${b.trend_c_per_year.toFixed(2)} °C/yr`],
+          ['Best ML model', a.best_model, b.best_model],
+          ['RF MAE', `${a.rf_mae.toFixed(2)} °C`, `${b.rf_mae.toFixed(2)} °C`],
+        ];
+        const tbody = document.getElementById('compareBody');
+        tbody.replaceChildren();
+        for (const [m, va, vb] of rows) {
+          const tr = document.createElement('tr');
+          const c0 = document.createElement('td'); c0.textContent = m;
+          const c1 = document.createElement('td'); c1.className = 'num'; c1.textContent = va;
+          const c2 = document.createElement('td'); c2.className = 'num'; c2.textContent = vb;
+          tr.append(c0, c1, c2);
+          tbody.appendChild(tr);
+        }
+
+        const gridColor = cssVar('--chart-grid');
+        const tickColor = cssVar('--chart-tick');
+        destroyAndCreate('cCompare', {
+          type: 'line',
+          data: {
+            labels: d.labels,
+            datasets: [
+              { label: a.name, data: a.climatology_temp, borderColor: '#7c5cff', backgroundColor: 'rgba(124,92,255,0.12)', borderWidth: 2.5, tension: 0.35, fill: false },
+              { label: b.name, data: b.climatology_temp, borderColor: '#fb6f3c', backgroundColor: 'rgba(251,111,60,0.12)', borderWidth: 2.5, tension: 0.35, fill: false }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'top', labels: { color: tickColor, boxWidth: 10 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor } },
+              y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => `${v}°` } }
+            }
+          }
+        });
+      } catch (err) {
+        document.getElementById('compareSub').textContent = `Compare error: ${err.message}`;
+      }
+    }
+
+    function saveUserCity(city) {
+      try { localStorage.setItem('weather_user_city', JSON.stringify(city)); } catch (e) {}
+    }
+
+    function readSavedCity() {
+      try {
+        const raw = localStorage.getItem('weather_user_city');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.name && Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
+          return { name: String(parsed.name), lat: Number(parsed.lat), lon: Number(parsed.lon) };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function getBrowserCoords(timeoutMs = 5500) {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('Geolocation unavailable'));
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+          err => reject(err),
+          { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 600000 }
+        );
+      });
+    }
+
+    async function detectMyArea({ save = true } = {}) {
+      locateBtn.disabled = true;
+      setStatus('Locating you…', 'live');
+      // 1) Try browser GPS geolocation -> reverse geocode
+      try {
+        const coords = await getBrowserCoords();
+        const rev = await fetch(`/api/reverse?lat=${coords.lat.toFixed(2)}&lon=${coords.lon.toFixed(2)}`);
+        const city = await rev.json();
+        if (rev.ok && city && city.name) {
+          const picked = { name: city.name, lat: Number(city.lat), lon: Number(city.lon) };
+          if (save) saveUserCity(picked);
+          await loadCity(picked);
+          return;
+        }
+      } catch (e) {
+        // Permission denied, timeout, or insecure context -> fall through to IP geolocation
+      } finally {
+        locateBtn.disabled = false;
+      }
+
+      // 2) Fallback: IP-based approximate city lookup on server
+      try {
+        const res = await fetch('/api/locate');
+        const city = await res.json();
+        if (res.ok && city && city.name) {
+          const picked = { name: city.name, lat: Number(city.lat), lon: Number(city.lon) };
+          if (save) saveUserCity(picked);
+          await loadCity(picked);
+          return;
+        }
+      } catch (e) {}
+
+      // 3) Final fallback: default city
+      await loadCity(DEFAULT_CITY);
+    }
+
+    locateBtn.addEventListener('click', () => detectMyArea({ save: true }));
+
+    compareBtn.addEventListener('click', () => {
+      compareModal.classList.add('open');
+      loadCompare();
+    });
+    compareSelect.addEventListener('change', loadCompare);
+    compareClose.addEventListener('click', () => compareModal.classList.remove('open'));
+    compareModal.addEventListener('click', e => {
+      if (e.target === compareModal) compareModal.classList.remove('open');
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') compareModal.classList.remove('open');
+    });
+
+    themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('weather_theme', next); } catch (e) {}
+      syncThemeButton();
+      if (lastData) {
+        drawAllCharts(lastData);
+        renderSmogTrap(lastData.smog);
+      }
+      if (compareModal.classList.contains('open')) loadCompare();
+    });
+
+    syncThemeButton();
+    // Always show saved user area immediately on refresh, or auto-detect on first visit
+    const savedCity = readSavedCity();
+    if (savedCity) {
+      loadCity(savedCity);
+    } else {
+      detectMyArea({ save: true });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+
+# Runtime cached weather datasets
+data/
+weather.csv
+
+# Local agent / editor folders
+.agents/
+.vscode/
+.DS_Store
+Thumbs.db
